@@ -20,8 +20,12 @@
         <template v-for="(actions, module) in permissionGroups" :key="module">
           <div class="module">
             <strong>{{ moduleLabel(module) }}</strong>
-            <el-checkbox v-for="action in actions" :key="`${module}.${action}`" :value="`${module}.${action}`">
-              {{ actionLabel(action) }}
+            <el-checkbox
+              v-for="action in actions"
+              :key="`${module}.${action}`"
+              :value="`${module}.${action}`"
+            >
+              {{ moduleLabel(module) }}-{{ actionLabel(action) }}
             </el-checkbox>
           </div>
         </template>
@@ -76,6 +80,7 @@ defineExpose({ model })
 const moduleLabels: Record<string, string> = {
   role: '角色管理',
   user: '账户管理',
+  department: '科室管理',
   doctor: '医生管理',
   patient: '患者管理',
   audit: '审计日志',

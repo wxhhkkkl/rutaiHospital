@@ -14,6 +14,7 @@ from app.models import Permission, Role, User
 PERMISSION_MATRIX = {
     "role": ["view", "create", "edit", "disable"],
     "user": ["view", "create", "edit", "disable"],
+    "department": ["view", "create", "edit", "disable"],
     "doctor": ["view", "create", "edit", "disable"],
     "patient": ["view", "create", "edit", "disable"],
     "audit": ["view"],

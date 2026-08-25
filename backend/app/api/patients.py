@@ -33,7 +33,7 @@ def create_patient(
     patient = patient_service.create_patient(
         db, name=body.name, gender=body.gender, birth_date=body.birth_date,
         phone=body.phone, id_card_no=body.id_card_no, medical_record_no=body.medical_record_no,
-        actor=user,
+        his_id=body.his_id, actor=user,
     )
     return PatientItem.model_validate(patient_service.serialize_patient(db, patient, user))
 
@@ -59,7 +59,7 @@ def update_patient(
         db, patient_service.get_patient(db, patient_id),
         name=body.name, gender=body.gender, birth_date=body.birth_date,
         phone=body.phone, id_card_no=body.id_card_no, medical_record_no=body.medical_record_no,
-        actor=user,
+        his_id=body.his_id, actor=user,
     )
     return PatientItem.model_validate(patient_service.serialize_patient(db, patient, user))
 

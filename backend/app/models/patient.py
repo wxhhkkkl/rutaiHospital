@@ -18,6 +18,7 @@ class Patient(Base):
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     id_card_no: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
     medical_record_no: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
+    his_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     status: Mapped[str] = mapped_column(String(16), default="enabled", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

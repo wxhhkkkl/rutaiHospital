@@ -32,18 +32,23 @@
         <template #default="{ row }">
           <el-button v-permission="'user.edit'" size="small" @click="openEdit(row)">编辑</el-button>
           <el-button v-permission="'user.edit'" size="small" @click="resetPassword(row)">重置密码</el-button>
-          <el-button
-            v-if="row.status === 'enabled'"
-            v-permission="'user.disable'"
-            size="small"
-            type="danger"
-            @click="toggleStatus(row, 'disabled')"
-          >
-            停用
-          </el-button>
-          <el-button v-else v-permission="'user.disable'" size="small" type="success" @click="toggleStatus(row, 'enabled')">
-            启用
-          </el-button>
+          <template v-if="!row.is_system">
+            <el-button
+              v-if="row.status === 'enabled'"
+              v-permission="'user.disable'"
+              size="small"
+              type="danger"
+              @click="toggleStatus(row, 'disabled')"
+            >
+              停用
+            </el-button>
+            <el-button v-else v-permission="'user.disable'" size="small" type="success" @click="toggleStatus(row, 'enabled')">
+              启用
+            </el-button>
+          </template>
+          <el-tooltip v-else content="系统内置账户不可停用" :disabled="false">
+            <span><el-button size="small" disabled>停用</el-button></span>
+          </el-tooltip>
         </template>
       </el-table-column>
     </el-table>
@@ -94,7 +99,7 @@ import { onMounted, reactive, ref } from 'vue'
 
 import { errorMessage } from '../api/client'
 import { listRolesApi } from '../api/roles'
-import { createUserApi, resetPasswordApi, setUserStatusApi, updateUserApi } from '../api/users'
+import { createUserApi, listUsersApi, resetPasswordApi, setUserStatusApi, updateUserApi } from '../api/users'
 import type { RoleItem, UserItem } from '../api/types'
 
 const users = ref<UserItem[]>([])

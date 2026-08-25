@@ -1,17 +1,27 @@
 <template>
   <el-card>
     <div class="toolbar">
-      <el-input v-model="keyword" placeholder="按姓名/科室/执业证号检索" clearable style="width: 260px" @keyup.enter="load(1)" />
+      <el-input v-model="keyword" placeholder="按姓名/执业证号/HIS ID检索" clearable style="width: 260px" @keyup.enter="load(1)" />
       <el-button type="primary" @click="load(1)">查询</el-button>
       <el-button v-permission="'doctor.create'" type="primary" @click="openCreate">新增医生</el-button>
     </div>
 
     <el-table :data="doctors" border stripe>
       <el-table-column prop="name" label="姓名" />
-      <el-table-column prop="department" label="科室" />
+      <el-table-column prop="department_name" label="科室" width="130">
+        <template #default="{ row }">
+          {{ row.department_name || `#${row.department_id}` }}
+        </template>
+      </el-table-column>
       <el-table-column prop="title" label="职称" />
       <el-table-column prop="license_no" label="执业证号" />
       <el-table-column prop="phone" label="联系电话" />
+      <el-table-column label="HIS ID" width="130">
+        <template #default="{ row }">
+          <el-tag v-if="row.his_id" type="info" size="small">{{ row.his_id }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 'enabled' ? 'success' : 'danger'">
@@ -43,10 +53,17 @@
     <el-dialog v-model="dialogVisible" :title="editing ? '编辑医生' : '新增医生'" width="480px">
       <el-form :model="form" label-width="90px">
         <el-form-item label="姓名" required><el-input v-model="form.name" /></el-form-item>
-        <el-form-item label="科室" required><el-input v-model="form.department" /></el-form-item>
+        <el-form-item label="科室" required>
+          <el-select v-model="form.department_id" placeholder="选择科室" style="width: 100%">
+            <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="职称"><el-input v-model="form.title" /></el-form-item>
         <el-form-item label="执业证号"><el-input v-model="form.license_no" /></el-form-item>
         <el-form-item label="联系电话"><el-input v-model="form.phone" /></el-form-item>
+        <el-form-item label="HIS ID">
+          <el-input v-model="form.his_id" placeholder="与HIS同步时用于关联的外部ID（可留空）" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -61,10 +78,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
 
 import { errorMessage } from '../api/client'
+import { listDepartmentsApi } from '../api/departments'
 import { createDoctorApi, listDoctorsApi, setDoctorStatusApi, updateDoctorApi } from '../api/doctors'
-import type { DoctorItem } from '../api/types'
+import type { DepartmentItem, DoctorItem } from '../api/types'
 
 const doctors = ref<DoctorItem[]>([])
+const departments = ref<DepartmentItem[]>([])
 const keyword = ref('')
 const page = ref(1)
 const pageSize = ref(20)
@@ -74,7 +93,7 @@ const editing = ref<DoctorItem | null>(null)
 const saving = ref(false)
 
 const emptyForm = () => ({
-  name: '', department: '', title: '', license_no: '', phone: '', account_id: null,
+  name: '', department_id: null as number | null, title: '', license_no: '', phone: '', his_id: '',
 })
 const form = reactive(emptyForm())
 
@@ -93,18 +112,23 @@ function openCreate() {
 function openEdit(row: DoctorItem) {
   editing.value = row
   Object.assign(form, {
-    name: row.name, department: row.department, title: row.title || '',
-    license_no: row.license_no || '', phone: row.phone || '', account_id: row.account_id,
+    name: row.name, department_id: row.department_id, title: row.title || '',
+    license_no: row.license_no || '', phone: row.phone || '', his_id: row.his_id || '',
   })
   dialogVisible.value = true
 }
 
 async function save() {
+  if (!form.name || form.department_id == null) {
+    ElMessage.warning('姓名与科室必填')
+    return
+  }
   saving.value = true
   try {
     const payload = {
-      name: form.name, department: form.department, title: form.title || null,
-      license_no: form.license_no || null, phone: form.phone || null, account_id: form.account_id,
+      name: form.name, department_id: form.department_id, title: form.title || null,
+      license_no: form.license_no || null, phone: form.phone || null,
+      account_id: null, his_id: form.his_id || null,
     }
     if (editing.value) await updateDoctorApi(editing.value.id, payload)
     else await createDoctorApi(payload)
@@ -135,6 +159,7 @@ async function toggleStatus(row: DoctorItem, status: 'enabled' | 'disabled') {
 
 onMounted(async () => {
   try {
+    departments.value = (await listDepartmentsApi({ page_size: 100 })).items
     await load()
   } catch (err) {
     ElMessage.error(errorMessage(err))

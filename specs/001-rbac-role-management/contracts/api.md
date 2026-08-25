@@ -21,6 +21,7 @@
 |------|-----------|------|
 | `role.view` / `role.create` / `role.edit` / `role.disable` | 角色管理 | 查看/新增/编辑/停用角色 |
 | `user.view` / `user.create` / `user.edit` / `user.disable` | 账户管理 | 查看/新增/编辑/停用账户 |
+| `department.view` / `department.create` / `department.edit` / `department.disable` | 科室管理 | 查看/新增/编辑/停用科室 |
 | `doctor.view` / `doctor.create` / `doctor.edit` / `doctor.disable` | 医生管理 | 查看/新增/编辑/停用医生 |
 | `patient.view` / `patient.create` / `patient.edit` / `patient.disable` | 患者管理 | 查看/新增/编辑/停用患者 |
 | `audit.view` | 审计日志 | 查看/检索审计日志（FR-018） |
@@ -149,22 +150,47 @@
 
 ---
 
+## 科室 Departments
+
+### GET `/departments`
+分页科室列表（支持关键字检索）。权限：`department.view`。
+
+请求：`?page=1&page_size=20&keyword=<科室名称/HIS ID>`
+响应 `200`：`{ items: [{ id, name, his_id, status }], total, page, page_size }`
+
+### POST `/departments`
+新增科室。权限：`department.create`。
+
+请求：`{ "name": "内科", "his_id": "HIS-DEPT-01" }`（`his_id` 可空）
+响应 `201`。错误：`409` 科室名称或 HIS ID 重复。
+
+### GET `/departments/{id}`
+科室详情。权限：`department.view`。响应 `200`。
+
+### PUT `/departments/{id}`
+编辑科室。权限：`department.edit`。响应 `200`。
+
+### PATCH `/departments/{id}/status`
+停用/启用科室。权限：`department.disable`。响应 `200`。
+
+---
+
 ## 医生 Doctors
 
 ### GET `/doctors`
 分页医生列表（支持关键字检索）。权限：`doctor.view`。
 
-请求：`?page=1&page_size=20&keyword=<姓名/科室/执业证号>`
-响应 `200`：`{ items: [{ id, name, department, title, license_no, phone, status, account_id }], total, page, page_size }`
+请求：`?page=1&page_size=20&keyword=<姓名/执业证号/HIS ID>`
+响应 `200`：`{ items: [{ id, name, department_id, department_name, title, license_no, phone, account_id, his_id, status }], total, page, page_size }`
 
 ### POST `/doctors`
 新增医生。权限：`doctor.create`。
 
-请求：`{ "name": "张伟", "department": "内科", "title": "副主任医师", "license_no": "1101000001", "phone": "13800000000", "account_id": null }`
-响应 `201`。错误：`400` 必填缺失（姓名/科室）；`409` 执业证号重复（需确认）。
+请求：`{ "name": "张伟", "department_id": 1, "title": "副主任医师", "license_no": "1101000001", "phone": "13800000000", "account_id": null, "his_id": "HIS-DOC-0001" }`
+响应 `201`。错误：`400` 姓名缺失；`422` 科室不存在；`409` 执业证号或 HIS ID 重复（需确认）。
 
 ### GET `/doctors/{id}`
-医生详情。权限：`doctor.view`。响应 `200`。
+医生详情。权限：`doctor.view`。响应 `200`（含 `department_name`）。
 
 ### PUT `/doctors/{id}`
 编辑医生。权限：`doctor.edit`。响应 `200`。
@@ -185,8 +211,8 @@
 ### POST `/patients`
 新增患者。权限：`patient.create`。
 
-请求：`{ "name": "李芳", "gender": "F", "birth_date": "1990-01-01", "phone": "13900000000", "id_card_no": "110101199001011234", "medical_record_no": "MR000001" }`
-响应 `201`。错误：`400` 必填缺失（姓名）；`409` 证件号/病历号重复（需确认）。
+请求：`{ "name": "李芳", "gender": "F", "birth_date": "1990-01-01", "phone": "13900000000", "id_card_no": "110101199001011234", "medical_record_no": "MR000001", "his_id": "HIS-PAT-0001" }`
+响应 `201`。错误：`400` 必填缺失（姓名）；`409` 证件号/病历号/HIS ID 重复（需确认）。
 
 ### GET `/patients/{id}`
 患者详情。权限：`patient.view`。响应 `200`：敏感字段按角色脱敏。

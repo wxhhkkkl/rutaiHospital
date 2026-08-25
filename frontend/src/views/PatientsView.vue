@@ -15,6 +15,12 @@
       <el-table-column prop="phone" label="联系电话" />
       <el-table-column prop="id_card_no" label="证件号" min-width="150" />
       <el-table-column prop="medical_record_no" label="病历号" min-width="120" />
+      <el-table-column label="HIS ID" min-width="110">
+        <template #default="{ row }">
+          <el-tag v-if="row.his_id" type="info" size="small">{{ row.his_id }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 'enabled' ? 'success' : 'danger'">
@@ -57,6 +63,7 @@
         <el-form-item label="联系电话"><el-input v-model="form.phone" /></el-form-item>
         <el-form-item label="证件号"><el-input v-model="form.id_card_no" /></el-form-item>
         <el-form-item label="病历号"><el-input v-model="form.medical_record_no" /></el-form-item>
+        <el-form-item label="HIS ID"><el-input v-model="form.his_id" placeholder="与HIS同步时用于关联的外部ID（可留空）" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -84,7 +91,8 @@ const editing = ref<PatientItem | null>(null)
 const saving = ref(false)
 
 const emptyForm = () => ({
-  name: '', gender: null as string | null, birth_date: '', phone: '', id_card_no: '', medical_record_no: '',
+  name: '', gender: null as string | null, birth_date: '', phone: '',
+  id_card_no: '', medical_record_no: '', his_id: '',
 })
 const form = reactive(emptyForm())
 
@@ -108,7 +116,8 @@ function openEdit(row: PatientItem) {
   editing.value = row
   Object.assign(form, {
     name: row.name, gender: row.gender, birth_date: row.birth_date || '',
-    phone: row.phone || '', id_card_no: row.id_card_no || '', medical_record_no: row.medical_record_no || '',
+    phone: row.phone || '', id_card_no: row.id_card_no || '',
+    medical_record_no: row.medical_record_no || '', his_id: row.his_id || '',
   })
   dialogVisible.value = true
 }
@@ -118,7 +127,8 @@ async function save() {
   try {
     const payload = {
       name: form.name, gender: form.gender, birth_date: form.birth_date || null,
-      phone: form.phone || null, id_card_no: form.id_card_no || null, medical_record_no: form.medical_record_no || null,
+      phone: form.phone || null, id_card_no: form.id_card_no || null,
+      medical_record_no: form.medical_record_no || null, his_id: form.his_id || null,
     }
     if (editing.value) await updatePatientApi(editing.value.id, payload)
     else await createPatientApi(payload)

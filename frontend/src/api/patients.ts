@@ -8,6 +8,7 @@ export interface PatientPayload {
   phone: string | null
   id_card_no: string | null
   medical_record_no: string | null
+  his_id: string | null
 }
 
 export const listPatientsApi = (params: { page?: number; page_size?: number; keyword?: string }) =>

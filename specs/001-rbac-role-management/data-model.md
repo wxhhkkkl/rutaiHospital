@@ -14,6 +14,7 @@ sys_permission <--(sys_role_permission)--> sys_role <--(sys_user_role)--> sys_us
                                                         |
                                               (data_visibility_level: full/masked)
 doctor.account_id ──► sys_user.id  (可选:医生可选关联后台账户)
+doctor.department_id ──► department.id  (医生归属科室)
 audit_log.actor_id ──► sys_user.id  (冗余 actor_name 快照)
 ```
 
@@ -104,21 +105,34 @@ audit_log.actor_id ──► sys_user.id  (冗余 actor_name 快照)
 
 ---
 
-## 6. doctor（医生）
+## 6. department（科室）
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | BIGINT PK AI | | |
+| name | VARCHAR(64) | **UNIQUE**, NOT NULL | 科室名称 |
+| his_id | VARCHAR(64) | **UNIQUE** | HIS 外部 ID（同步关联，可空） |
+| status | ENUM('enabled','disabled') | NOT NULL, DEFAULT 'enabled' | 软删除语义 |
+| created_at / updated_at | DATETIME | NOT NULL | 时间戳 |
+
+**规则**：科室名称唯一；`his_id` 为与 HIS 同步时关联的外部标识，供日后按 ID 更新数据（HIS 同步为 v2，本次仅数据模型预留）。
+
+## 7. doctor（医生）
 
 | 字段 | 类型 | 约束 | 说明 |
 |------|------|------|------|
 | id | BIGINT PK AI | | |
 | name | VARCHAR(64) | NOT NULL | 必填（FR-007） |
-| department | VARCHAR(64) | NOT NULL | 所属科室，必填（FR-007） |
+| department_id | INT | FK → department.id, NOT NULL | 所属科室（必填） |
 | title | VARCHAR(64) | NULL | 职称 |
 | license_no | VARCHAR(64) | **UNIQUE** | 执业证号 |
 | phone | VARCHAR(20) | NULL | 联系电话 |
 | account_id | BIGINT NULL | FK → sys_user.id | 可选关联后台账户 |
+| his_id | VARCHAR(64) | **UNIQUE** | HIS 外部 ID（同步关联，可空） |
 | status | ENUM('enabled','disabled') | NOT NULL, DEFAULT 'enabled' | 软删除语义（假设） |
 | created_at / updated_at | DATETIME | NOT NULL | 时间戳 |
 
-**规则**：执业证号重复时提示确认（验收场景 3）；停用后不再出现在可选列表（验收场景 4）；字段结构为 HIS 同步预留（FR-011）。
+**规则**：执业证号/HIS ID 重复时提示确认；停用后不再出现在可选列表；`department_id` 引用科室（必填）。
 
 ---
 
@@ -133,12 +147,13 @@ audit_log.actor_id ──► sys_user.id  (冗余 actor_name 快照)
 | phone | VARCHAR(20) | NULL | 联系电话（**敏感**） |
 | id_card_no | VARCHAR(32) | **UNIQUE** | 证件号（**敏感**） |
 | medical_record_no | VARCHAR(32) | **UNIQUE** | 病历号（**敏感**） |
+| his_id | VARCHAR(64) | **UNIQUE** | HIS 外部 ID（同步关联，可空） |
 | status | ENUM('enabled','disabled') | NOT NULL, DEFAULT 'enabled' | 软删除语义（假设） |
 | created_at / updated_at | DATETIME | NOT NULL | 时间戳 |
 
 **规则**：
 - 敏感字段（phone/id_card_no/medical_record_no）可见性受 `sys_role.data_visibility_level` 控制（FR-017）：`masked` 角色在 API 响应中收到打码值（如 `138****1234`），`full` 角色收到原始值；脱敏唯一事实源在后端（research §7）。
-- 证件号/病历号重复时提示确认（验收场景 3）；字段结构为 HIS 同步预留（FR-011）。
+- 证件号/病历号/HIS ID 重复时提示确认（验收场景 3）；字段结构为 HIS 同步预留（FR-011）。
 
 ---
 

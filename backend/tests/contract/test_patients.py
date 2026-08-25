@@ -6,6 +6,7 @@ pytestmark = pytest.mark.contract
 PATIENT_PAYLOAD = {
     "name": "李芳", "gender": "F", "birth_date": "1990-01-01",
     "phone": "13912345678", "id_card_no": "110101199001011234", "medical_record_no": "MR000001",
+    "his_id": "HIS-PAT-0001",
 }
 
 
@@ -30,6 +31,12 @@ def test_duplicate_identity(client, admin):
         json={**PATIENT_PAYLOAD, "name": "李四", "id_card_no": "220202199202022222"},
     )
     assert r.status_code == 409  # medical_record_no still duplicate
+    r = client.post(
+        "/api/v1/patients",
+        headers=admin["headers"],
+        json={**PATIENT_PAYLOAD, "name": "李四", "id_card_no": "220202199202022222", "medical_record_no": "MR000002"},
+    )
+    assert r.status_code == 409  # his_id still duplicate
 
 
 def test_masked_user_sees_masked_sensitive_fields(client, admin, masked_user):

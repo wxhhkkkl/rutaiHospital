@@ -122,14 +122,37 @@ class ResetPasswordResponse(BaseModel):
     temporary_password: str
 
 
+# --- Department ---
+class DepartmentCreate(BaseModel):
+    name: str
+    his_id: str | None = None
+
+
+class DepartmentUpdate(DepartmentCreate):
+    pass
+
+
+class DepartmentItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    his_id: str | None
+    status: str
+
+
+class DepartmentStatusUpdate(BaseModel):
+    status: Literal["enabled", "disabled"]
+
+
 # --- Doctor ---
 class DoctorCreate(BaseModel):
     name: str
-    department: str
+    department_id: int
     title: str | None = None
     license_no: str | None = None
     phone: str | None = None
     account_id: int | None = None
+    his_id: str | None = None
 
 
 class DoctorUpdate(DoctorCreate):
@@ -137,14 +160,15 @@ class DoctorUpdate(DoctorCreate):
 
 
 class DoctorItem(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
-    department: str
+    department_id: int
+    department_name: str | None = None
     title: str | None
     license_no: str | None
     phone: str | None
     account_id: int | None
+    his_id: str | None
     status: str
 
 
@@ -160,6 +184,7 @@ class PatientCreate(BaseModel):
     phone: str | None = None
     id_card_no: str | None = None
     medical_record_no: str | None = None
+    his_id: str | None = None
 
 
 class PatientUpdate(PatientCreate):
@@ -174,6 +199,7 @@ class PatientItem(BaseModel):
     phone: str | None
     id_card_no: str | None
     medical_record_no: str | None
+    his_id: str | None
     status: str
 
 

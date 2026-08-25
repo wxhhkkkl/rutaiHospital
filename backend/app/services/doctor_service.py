@@ -1,9 +1,10 @@
-"""Doctor management (US3, FR-007). Soft-disable only."""
+"""Doctor management (医生管理). Doctor belongs to a department; his_id keeps HIS mapping."""
 from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.pagination import paginate
+from app.models.department import Department
 from app.models.doctor import Doctor
 from app.models.user import User
 from app.services import audit_service
@@ -14,11 +15,10 @@ def list_doctors(db: Session, *, keyword: str | None = None, page: int = 1, page
     if keyword:
         like = f"%{keyword}%"
         stmt = stmt.where(
-            or_(Doctor.name.like(like), Doctor.department.like(like), Doctor.license_no.like(like))
+            or_(Doctor.name.like(like), Doctor.license_no.like(like), Doctor.his_id.like(like))
         )
     stmt = stmt.order_by(Doctor.id)
-    rows, total = paginate(db, stmt, page, page_size)
-    return rows, total
+    return paginate(db, stmt, page, page_size)
 
 
 def get_doctor(db: Session, doctor_id: int) -> Doctor:
@@ -32,26 +32,30 @@ def create_doctor(
     db: Session,
     *,
     name: str,
-    department: str,
+    department_id: int,
     title: str | None,
     license_no: str | None,
     phone: str | None,
     account_id: int | None,
+    his_id: str | None,
     actor: User,
 ) -> Doctor:
-    if not name or not department:
-        raise HTTPException(status_code=400, detail="姓名与所属科室为必填")
+    if not name:
+        raise HTTPException(status_code=400, detail="姓名必填")
+    _ensure_department(db, department_id)
     if license_no and db.execute(select(Doctor.id).where(Doctor.license_no == license_no)).first():
         raise HTTPException(status_code=409, detail="执业证号已存在")
+    if his_id and db.execute(select(Doctor.id).where(Doctor.his_id == his_id)).first():
+        raise HTTPException(status_code=409, detail="HIS ID 已存在")
     doctor = Doctor(
-        name=name, department=department, title=title,
-        license_no=license_no, phone=phone, account_id=account_id, status="enabled",
+        name=name, department_id=department_id, title=title, license_no=license_no,
+        phone=phone, account_id=account_id, his_id=his_id, status="enabled",
     )
     db.add(doctor)
     db.flush()
     audit_service.write_audit(
         db, actor=actor, module="doctor", action="create", target_type="doctor",
-        target_id=doctor.id, changes={"after": {"name": name, "department": department}},
+        target_id=doctor.id, changes={"after": {"name": name, "department_id": department_id}},
     )
     db.commit()
     db.refresh(doctor)
@@ -63,30 +67,39 @@ def update_doctor(
     doctor: Doctor,
     *,
     name: str,
-    department: str,
+    department_id: int,
     title: str | None,
     license_no: str | None,
     phone: str | None,
     account_id: int | None,
+    his_id: str | None,
     actor: User,
 ) -> Doctor:
-    if not name or not department:
-        raise HTTPException(status_code=400, detail="姓名与所属科室为必填")
+    if not name:
+        raise HTTPException(status_code=400, detail="姓名必填")
+    _ensure_department(db, department_id)
     if license_no:
         dup = db.execute(
             select(Doctor.id).where(Doctor.id != doctor.id, Doctor.license_no == license_no)
         ).first()
         if dup:
             raise HTTPException(status_code=409, detail="执业证号已存在")
+    if his_id:
+        dup = db.execute(
+            select(Doctor.id).where(Doctor.id != doctor.id, Doctor.his_id == his_id)
+        ).first()
+        if dup:
+            raise HTTPException(status_code=409, detail="HIS ID 已存在")
     doctor.name = name
-    doctor.department = department
+    doctor.department_id = department_id
     doctor.title = title
     doctor.license_no = license_no
     doctor.phone = phone
     doctor.account_id = account_id
+    doctor.his_id = his_id
     audit_service.write_audit(
         db, actor=actor, module="doctor", action="edit", target_type="doctor",
-        target_id=doctor.id, changes={"after": {"name": name, "department": department}},
+        target_id=doctor.id, changes={"after": {"name": name, "department_id": department_id}},
     )
     db.commit()
     db.refresh(doctor)
@@ -104,3 +117,8 @@ def set_doctor_status(db: Session, doctor: Doctor, *, status: str, actor: User) 
     db.commit()
     db.refresh(doctor)
     return doctor
+
+
+def _ensure_department(db: Session, department_id: int) -> None:
+    if db.get(Department, department_id) is None:
+        raise HTTPException(status_code=422, detail="科室不存在")

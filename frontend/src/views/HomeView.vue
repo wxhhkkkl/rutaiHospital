@@ -9,6 +9,9 @@
         <el-menu-item v-if="auth.hasPermission('user.view')" index="/users">
           <el-icon><User /></el-icon><span>账户管理</span>
         </el-menu-item>
+        <el-menu-item v-if="auth.hasPermission('department.view')" index="/departments">
+          <el-icon><OfficeBuilding /></el-icon><span>科室管理</span>
+        </el-menu-item>
         <el-menu-item v-if="auth.hasPermission('doctor.view')" index="/doctors">
           <el-icon><FirstAidKit /></el-icon><span>医生管理</span>
         </el-menu-item>

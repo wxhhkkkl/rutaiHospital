@@ -3,11 +3,12 @@ import type { DoctorItem, Page } from './types'
 
 export interface DoctorPayload {
   name: string
-  department: string
+  department_id: number
   title: string | null
   license_no: string | null
   phone: string | null
   account_id: number | null
+  his_id: string | null
 }
 
 export const listDoctorsApi = (params: { page?: number; page_size?: number; keyword?: string }) =>

@@ -31,18 +31,23 @@
       <el-table-column label="操作" width="220">
         <template #default="{ row }">
           <el-button v-permission="'role.edit'" size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button
-            v-if="row.status === 'enabled'"
-            v-permission="'role.disable'"
-            size="small"
-            type="danger"
-            @click="toggleStatus(row, 'disabled')"
-          >
-            停用
-          </el-button>
-          <el-button v-else v-permission="'role.disable'" size="small" type="success" @click="toggleStatus(row, 'enabled')">
-            启用
-          </el-button>
+          <template v-if="!row.is_system">
+            <el-button
+              v-if="row.status === 'enabled'"
+              v-permission="'role.disable'"
+              size="small"
+              type="danger"
+              @click="toggleStatus(row, 'disabled')"
+            >
+              停用
+            </el-button>
+            <el-button v-else v-permission="'role.disable'" size="small" type="success" @click="toggleStatus(row, 'enabled')">
+              启用
+            </el-button>
+          </template>
+          <el-tooltip v-else content="系统内置角色不可停用" :disabled="false">
+            <span><el-button size="small" disabled>停用</el-button></span>
+          </el-tooltip>
         </template>
       </el-table-column>
     </el-table>
@@ -76,7 +81,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 
 import { errorMessage } from '../api/client'
-import { createRoleApi, listPermissionsApi, listRolesApi, setRoleStatusApi, updateRoleApi } from '../api/roles'
+import { createRoleApi, getRoleApi, listPermissionsApi, listRolesApi, setRoleStatusApi, updateRoleApi } from '../api/roles'
 import type { RoleItem } from '../api/types'
 import RolePermissionEditor, { type PermissionEditorModel } from '../components/RolePermissionEditor.vue'
 
@@ -111,8 +116,14 @@ async function openCreate() {
   editing.value = null
   dialogVisible.value = true
 }
-function openEdit(row: RoleItem) {
-  editing.value = row
+async function openEdit(row: RoleItem) {
+  try {
+    // 列表接口不含 permission_codes，须拉取详情（GET /roles/{id}）
+    editing.value = await getRoleApi(row.id)
+  } catch (err) {
+    ElMessage.error(errorMessage(err))
+    return
+  }
   dialogVisible.value = true
 }
 

@@ -17,6 +17,7 @@ const routes = [
       { path: '', redirect: '/roles' },
       { path: 'roles', component: () => import('../views/RolesView.vue'), meta: { permission: 'role.view' } },
       { path: 'users', component: () => import('../views/UsersView.vue'), meta: { permission: 'user.view' } },
+      { path: 'departments', component: () => import('../views/DepartmentsView.vue'), meta: { permission: 'department.view' } },
       { path: 'doctors', component: () => import('../views/DoctorsView.vue'), meta: { permission: 'doctor.view' } },
       { path: 'patients', component: () => import('../views/PatientsView.vue'), meta: { permission: 'patient.view' } },
       { path: 'audit', component: () => import('../views/AuditView.vue'), meta: { permission: 'audit.view' } },

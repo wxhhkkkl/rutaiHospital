@@ -34,14 +34,23 @@ export interface UserItem {
   role_ids: number[]
 }
 
+export interface DepartmentItem {
+  id: number
+  name: string
+  his_id: string | null
+  status: string
+}
+
 export interface DoctorItem {
   id: number
   name: string
-  department: string
+  department_id: number
+  department_name: string | null
   title: string | null
   license_no: string | null
   phone: string | null
   account_id: number | null
+  his_id: string | null
   status: string
 }
 
@@ -53,6 +62,7 @@ export interface PatientItem {
   phone: string | null
   id_card_no: string | null
   medical_record_no: string | null
+  his_id: string | null
   status: string
 }
 

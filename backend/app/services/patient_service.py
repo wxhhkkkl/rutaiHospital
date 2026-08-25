@@ -32,6 +32,7 @@ def serialize_patient(db: Session, patient: Patient, user: User) -> dict:
         "phone": patient.phone,
         "id_card_no": patient.id_card_no,
         "medical_record_no": patient.medical_record_no,
+        "his_id": patient.his_id,
         "status": patient.status,
     }
     if get_user_visibility(db, user) == "masked":
@@ -71,14 +72,19 @@ def create_patient(
     phone: str | None,
     id_card_no: str | None,
     medical_record_no: str | None,
+    his_id: str | None,
     actor: User,
 ) -> Patient:
     if not name:
         raise HTTPException(status_code=400, detail="姓名必填")
-    _check_duplicates(db, exclude_id=None, id_card_no=id_card_no, medical_record_no=medical_record_no)
+    _check_duplicates(
+        db, exclude_id=None, id_card_no=id_card_no,
+        medical_record_no=medical_record_no, his_id=his_id,
+    )
     patient = Patient(
         name=name, gender=gender, birth_date=birth_date, phone=phone,
-        id_card_no=id_card_no, medical_record_no=medical_record_no, status="enabled",
+        id_card_no=id_card_no, medical_record_no=medical_record_no,
+        his_id=his_id, status="enabled",
     )
     db.add(patient)
     db.flush()
@@ -101,12 +107,14 @@ def update_patient(
     phone: str | None,
     id_card_no: str | None,
     medical_record_no: str | None,
+    his_id: str | None,
     actor: User,
 ) -> Patient:
     if not name:
         raise HTTPException(status_code=400, detail="姓名必填")
     _check_duplicates(
-        db, exclude_id=patient.id, id_card_no=id_card_no, medical_record_no=medical_record_no
+        db, exclude_id=patient.id, id_card_no=id_card_no,
+        medical_record_no=medical_record_no, his_id=his_id,
     )
     patient.name = name
     patient.gender = gender
@@ -114,6 +122,7 @@ def update_patient(
     patient.phone = phone
     patient.id_card_no = id_card_no
     patient.medical_record_no = medical_record_no
+    patient.his_id = his_id
     audit_service.write_audit(
         db, actor=actor, module="patient", action="edit", target_type="patient",
         target_id=patient.id, changes={"after": {"name": name}},
@@ -137,7 +146,8 @@ def set_patient_status(db: Session, patient: Patient, *, status: str, actor: Use
 
 
 def _check_duplicates(
-    db: Session, *, exclude_id: int | None, id_card_no: str | None, medical_record_no: str | None
+    db: Session, *, exclude_id: int | None, id_card_no: str | None,
+    medical_record_no: str | None, his_id: str | None,
 ) -> None:
     if id_card_no:
         stmt = select(Patient.id).where(Patient.id_card_no == id_card_no)
@@ -151,3 +161,9 @@ def _check_duplicates(
             stmt = stmt.where(Patient.id != exclude_id)
         if db.execute(stmt).first():
             raise HTTPException(status_code=409, detail="病历号已存在")
+    if his_id:
+        stmt = select(Patient.id).where(Patient.his_id == his_id)
+        if exclude_id is not None:
+            stmt = stmt.where(Patient.id != exclude_id)
+        if db.execute(stmt).first():
+            raise HTTPException(status_code=409, detail="HIS ID 已存在")
