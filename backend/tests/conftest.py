@@ -137,3 +137,80 @@ def full_user(client, db):
         client, db, username="full1", display_name="主任",
         role_code="full_role", visibility="full", permission_code="patient.view",
     )
+
+
+_fixture_counter = 0
+
+
+def _make_department(client, admin, name: str):
+    r = client.post("/api/v1/departments", headers=admin["headers"], json={"name": name})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def _make_online_doctor(client, admin, *, name: str = "值班医生", can_online: bool = True):
+    global _fixture_counter
+    _fixture_counter += 1
+    dept_id = _make_department(client, admin, name=f"在线科{_fixture_counter}")
+    r = client.post(
+        "/api/v1/doctors",
+        headers=admin["headers"],
+        json={
+            "name": name, "department_id": dept_id,
+            "license_no": f"OL{_fixture_counter:06d}", "can_online": can_online,
+        },
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+@pytest.fixture()
+def online_doctor(client, admin):
+    """An online-consultation-capable doctor record."""
+    return _make_online_doctor(client, admin)
+
+
+@pytest.fixture()
+def doctor_user(client, db, admin):
+    """A user account linked to an online doctor, with workbench.view permission."""
+    from app.models.doctor import Doctor
+    from app.models.permission import Permission
+    from app.models.role import Role
+
+    perms = db.query(Permission).filter(
+        Permission.code.in_(["workbench.view", "consultation.view"])
+    ).all()
+    role = Role(name="医生角色", code="doctor_role", data_visibility_level="masked", status="enabled")
+    role.permissions = list(perms)
+    db.add(role)
+    db.commit()
+    db.refresh(role)
+
+    doctor = _make_online_doctor(client, admin, name="工作台医生")
+    r = client.post(
+        "/api/v1/users",
+        headers=admin["headers"],
+        json={"username": "doc_user", "display_name": "工作台医生", "password": "Test12345", "role_ids": [role.id]},
+    )
+    assert r.status_code == 201, r.text
+    user_id = r.json()["id"]
+    d = db.get(Doctor, doctor["id"])
+    d.account_id = user_id
+    db.commit()
+    token = client.post(
+        "/api/v1/auth/login", json={"username": "doc_user", "password": "Test12345"}
+    ).json()["access_token"]
+    r = client.post(
+        "/api/v1/auth/change-password",
+        headers=auth_headers(token),
+        json={"old_password": "Test12345", "new_password": "Test12345"},
+    )
+    assert r.status_code == 204, r.text
+    return {"doctor_id": doctor["id"], "headers": auth_headers(token)}
+
+
+@pytest.fixture()
+def patient_id(client, admin):
+    r = client.post("/api/v1/patients", headers=admin["headers"], json={"name": "患者甲"})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]

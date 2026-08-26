@@ -16,6 +16,18 @@
       <el-table-column prop="title" label="职称" />
       <el-table-column prop="license_no" label="执业证号" />
       <el-table-column prop="phone" label="联系电话" />
+      <el-table-column label="可在线问诊" width="110">
+        <template #default="{ row }">
+          <el-tag v-if="row.can_online" type="success" size="small">是</el-tag>
+          <el-tag v-else type="info" size="small">否</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="登录账户" width="130">
+        <template #default="{ row }">
+          <el-tag v-if="row.account_id" type="primary" size="small">{{ accountName(row.account_id) }}</el-tag>
+          <span v-else class="unbound">未绑定</span>
+        </template>
+      </el-table-column>
       <el-table-column label="HIS ID" width="130">
         <template #default="{ row }">
           <el-tag v-if="row.his_id" type="info" size="small">{{ row.his_id }}</el-tag>
@@ -64,6 +76,14 @@
         <el-form-item label="HIS ID">
           <el-input v-model="form.his_id" placeholder="与HIS同步时用于关联的外部ID（可留空）" />
         </el-form-item>
+        <el-form-item label="可在线问诊">
+          <el-switch v-model="form.can_online" />
+        </el-form-item>
+        <el-form-item label="登录账户">
+          <el-select v-model="form.account_id" clearable placeholder="绑定登录账户（可空）" style="width: 100%">
+            <el-option v-for="u in accounts" :key="u.id" :label="`${u.username}（${u.display_name}）`" :value="u.id" />
+          </el-select>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -80,10 +100,12 @@ import { onMounted, reactive, ref } from 'vue'
 import { errorMessage } from '../api/client'
 import { listDepartmentsApi } from '../api/departments'
 import { createDoctorApi, listDoctorsApi, setDoctorStatusApi, updateDoctorApi } from '../api/doctors'
-import type { DepartmentItem, DoctorItem } from '../api/types'
+import { listUsersApi } from '../api/users'
+import type { DepartmentItem, DoctorItem, UserItem } from '../api/types'
 
 const doctors = ref<DoctorItem[]>([])
 const departments = ref<DepartmentItem[]>([])
+const accounts = ref<UserItem[]>([])
 const keyword = ref('')
 const page = ref(1)
 const pageSize = ref(20)
@@ -93,8 +115,14 @@ const editing = ref<DoctorItem | null>(null)
 const saving = ref(false)
 
 const emptyForm = () => ({
-  name: '', department_id: null as number | null, title: '', license_no: '', phone: '', his_id: '',
+  name: '', department_id: null as number | null, title: '', license_no: '', phone: '',
+  his_id: '', can_online: false, account_id: null as number | null,
 })
+
+function accountName(id: number | null) {
+  if (!id) return ''
+  return accounts.value.find((u) => u.id === id)?.username || `#${id}`
+}
 const form = reactive(emptyForm())
 
 async function load(p = page.value) {
@@ -114,6 +142,7 @@ function openEdit(row: DoctorItem) {
   Object.assign(form, {
     name: row.name, department_id: row.department_id, title: row.title || '',
     license_no: row.license_no || '', phone: row.phone || '', his_id: row.his_id || '',
+    can_online: row.can_online, account_id: row.account_id,
   })
   dialogVisible.value = true
 }
@@ -128,7 +157,7 @@ async function save() {
     const payload = {
       name: form.name, department_id: form.department_id, title: form.title || null,
       license_no: form.license_no || null, phone: form.phone || null,
-      account_id: null, his_id: form.his_id || null,
+      account_id: form.account_id, his_id: form.his_id || null, can_online: form.can_online,
     }
     if (editing.value) await updateDoctorApi(editing.value.id, payload)
     else await createDoctorApi(payload)
@@ -160,6 +189,11 @@ async function toggleStatus(row: DoctorItem, status: 'enabled' | 'disabled') {
 onMounted(async () => {
   try {
     departments.value = (await listDepartmentsApi({ page_size: 100 })).items
+    try {
+      accounts.value = (await listUsersApi({ page_size: 100 })).items
+    } catch {
+      accounts.value = [] // user.view 缺失时下拉为空，不影响医生列表
+    }
     await load()
   } catch (err) {
     ElMessage.error(errorMessage(err))
@@ -176,5 +210,8 @@ onMounted(async () => {
 .pager {
   margin-top: 16px;
   justify-content: flex-end;
+}
+.unbound {
+  color: #999;
 }
 </style>

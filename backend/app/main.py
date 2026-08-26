@@ -4,7 +4,9 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import audit, auth, departments, doctors, patients, roles, users
+from app.api import (
+    audit, auth, consultations, departments, doctors, patients, roles, schedules, users, workbench,
+)
 from app.core.config import settings
 from app.core.db import Base, SessionLocal, engine
 from app.models import *  # noqa: F401,F403 - register all tables
@@ -24,7 +26,9 @@ app.add_middleware(
 
 for router in (
     auth.router, roles.router, users.router,
-    departments.router, doctors.router, patients.router, audit.router,
+    departments.router, doctors.router, patients.router,
+    schedules.router, consultations.router, workbench.router,
+    audit.router,
 ):
     app.include_router(router, prefix="/api/v1")
 

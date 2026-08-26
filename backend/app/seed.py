@@ -17,6 +17,9 @@ PERMISSION_MATRIX = {
     "department": ["view", "create", "edit", "disable"],
     "doctor": ["view", "create", "edit", "disable"],
     "patient": ["view", "create", "edit", "disable"],
+    "schedule": ["view", "create", "edit", "disable"],
+    "consultation": ["view", "create", "edit", "disable"],
+    "workbench": ["view"],
     "audit": ["view"],
 }
 

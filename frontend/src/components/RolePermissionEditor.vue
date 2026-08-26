@@ -83,6 +83,9 @@ const moduleLabels: Record<string, string> = {
   department: '科室管理',
   doctor: '医生管理',
   patient: '患者管理',
+  schedule: '排班管理',
+  consultation: '问诊管理',
+  workbench: '工作台',
   audit: '审计日志',
 }
 const actionLabels: Record<string, string> = {

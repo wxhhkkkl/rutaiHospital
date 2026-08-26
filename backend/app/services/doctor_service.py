@@ -38,6 +38,7 @@ def create_doctor(
     phone: str | None,
     account_id: int | None,
     his_id: str | None,
+    can_online: bool,
     actor: User,
 ) -> Doctor:
     if not name:
@@ -47,9 +48,11 @@ def create_doctor(
         raise HTTPException(status_code=409, detail="执业证号已存在")
     if his_id and db.execute(select(Doctor.id).where(Doctor.his_id == his_id)).first():
         raise HTTPException(status_code=409, detail="HIS ID 已存在")
+    _ensure_account_available(db, account_id)
     doctor = Doctor(
         name=name, department_id=department_id, title=title, license_no=license_no,
-        phone=phone, account_id=account_id, his_id=his_id, status="enabled",
+        phone=phone, account_id=account_id, his_id=his_id, can_online=can_online,
+        status="enabled",
     )
     db.add(doctor)
     db.flush()
@@ -73,6 +76,7 @@ def update_doctor(
     phone: str | None,
     account_id: int | None,
     his_id: str | None,
+    can_online: bool,
     actor: User,
 ) -> Doctor:
     if not name:
@@ -90,6 +94,7 @@ def update_doctor(
         ).first()
         if dup:
             raise HTTPException(status_code=409, detail="HIS ID 已存在")
+    _ensure_account_available(db, account_id, exclude_doctor_id=doctor.id)
     doctor.name = name
     doctor.department_id = department_id
     doctor.title = title
@@ -97,6 +102,7 @@ def update_doctor(
     doctor.phone = phone
     doctor.account_id = account_id
     doctor.his_id = his_id
+    doctor.can_online = can_online
     audit_service.write_audit(
         db, actor=actor, module="doctor", action="edit", target_type="doctor",
         target_id=doctor.id, changes={"after": {"name": name, "department_id": department_id}},
@@ -122,3 +128,14 @@ def set_doctor_status(db: Session, doctor: Doctor, *, status: str, actor: User) 
 def _ensure_department(db: Session, department_id: int) -> None:
     if db.get(Department, department_id) is None:
         raise HTTPException(status_code=422, detail="科室不存在")
+
+
+def _ensure_account_available(db: Session, account_id: int | None, exclude_doctor_id: int | None = None) -> None:
+    """A login account can only be bound to one doctor."""
+    if account_id is None:
+        return
+    stmt = select(Doctor.id).where(Doctor.account_id == account_id)
+    if exclude_doctor_id is not None:
+        stmt = stmt.where(Doctor.id != exclude_doctor_id)
+    if db.execute(stmt).first():
+        raise HTTPException(status_code=409, detail="该登录账户已绑定其他医生")

@@ -18,6 +18,18 @@
         <el-menu-item v-if="auth.hasPermission('patient.view')" index="/patients">
           <el-icon><UserFilled /></el-icon><span>患者管理</span>
         </el-menu-item>
+        <el-menu-item v-if="auth.hasPermission('schedule.view')" index="/schedules">
+          <el-icon><Calendar /></el-icon><span>排班管理</span>
+        </el-menu-item>
+        <el-menu-item v-if="auth.hasPermission('consultation.view')" index="/consultations">
+          <el-icon><ChatDotRound /></el-icon><span>问诊管理</span>
+        </el-menu-item>
+        <el-menu-item v-if="auth.hasPermission('workbench.view')" index="/workbench">
+          <el-icon><Notebook /></el-icon><span>我的工作台</span>
+        </el-menu-item>
+        <el-menu-item v-if="auth.hasPermission('consultation.view')" index="/ratings">
+          <el-icon><Star /></el-icon><span>评分查看</span>
+        </el-menu-item>
         <el-menu-item v-if="auth.hasPermission('audit.view')" index="/audit">
           <el-icon><Document /></el-icon><span>审计日志</span>
         </el-menu-item>

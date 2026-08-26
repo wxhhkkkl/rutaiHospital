@@ -1,10 +1,14 @@
 """Doctor endpoints (医生管理)."""
-from fastapi import APIRouter, Depends, Query
+from datetime import date, time
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.permissions import require_permission
 from app.models.doctor import Doctor
+from app.models.schedule import Schedule, ScheduleDoctor
 from app.models.user import User
 from app.schemas import DoctorCreate, DoctorItem, DoctorStatusUpdate, DoctorUpdate, Page
 from app.services import doctor_service
@@ -23,8 +27,42 @@ def _to_item(doctor: Doctor) -> DoctorItem:
         phone=doctor.phone,
         account_id=doctor.account_id,
         his_id=doctor.his_id,
+        can_online=doctor.can_online,
         status=doctor.status,
     )
+
+
+@router.get("/doctors/available")
+def list_available_doctors(
+    date: date | None = Query(default=None),
+    start_time: time | None = Query(default=None),
+    end_time: time | None = Query(default=None),
+    _: User = Depends(require_permission("consultation.create")),
+    db: Session = Depends(get_db),
+):
+    """可预约的在线医生列表（can_online=true；可按日期+时段过滤在班医生）."""
+    stmt = select(Doctor).where(Doctor.status == "enabled", Doctor.can_online.is_(True))
+    if date is not None:
+        if (start_time is None) != (end_time is None):
+            raise HTTPException(status_code=422, detail="指定开始时间时必须同时指定结束时间")
+        stmt = (
+            stmt.join(ScheduleDoctor, ScheduleDoctor.doctor_id == Doctor.id)
+            .join(Schedule, Schedule.id == ScheduleDoctor.schedule_id)
+            .where(Schedule.date == date, Schedule.status == "enabled")
+            .distinct()
+        )
+        if start_time is not None and end_time is not None:
+            stmt = stmt.where(Schedule.start_time < end_time, Schedule.end_time > start_time)
+    rows = db.execute(stmt).scalars().all()
+    return [
+        {
+            "id": d.id,
+            "name": d.name,
+            "title": d.title,
+            "department_name": d.department.name if d.department else None,
+        }
+        for d in rows
+    ]
 
 
 @router.get("/doctors", response_model=Page)
@@ -49,7 +87,7 @@ def create_doctor(
         doctor_service.create_doctor(
             db, name=body.name, department_id=body.department_id, title=body.title,
             license_no=body.license_no, phone=body.phone, account_id=body.account_id,
-            his_id=body.his_id, actor=user,
+            his_id=body.his_id, can_online=body.can_online, actor=user,
         )
     )
 
@@ -75,7 +113,7 @@ def update_doctor(
             db, doctor_service.get_doctor(db, doctor_id),
             name=body.name, department_id=body.department_id, title=body.title,
             license_no=body.license_no, phone=body.phone, account_id=body.account_id,
-            his_id=body.his_id, actor=user,
+            his_id=body.his_id, can_online=body.can_online, actor=user,
         )
     )
 

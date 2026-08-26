@@ -1,6 +1,6 @@
 <!-- SPECKIT START -->
-Current feature plan: `specs/001-rbac-role-management/plan.md` (tech stack, project
-structure, contracts, and data model for the RBAC admin feature). Read it before
+Current feature plan: `specs/002-online-consultation/plan.md` (online consultation:
+scheduling, text/video/phone consultations, doctor workbench, ratings). Read it before
 implementing or planning this feature.
 <!-- SPECKIT END -->
 

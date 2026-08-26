@@ -1,7 +1,7 @@
 """Doctor entity (医生管理). Belongs to a department; his_id maps to HIS for future sync."""
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -23,6 +23,7 @@ class Doctor(Base):
         Integer, ForeignKey("sys_user.id"), nullable=True
     )
     his_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    can_online: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="enabled", nullable=False)
 
     department = relationship("Department", lazy="selectin")
